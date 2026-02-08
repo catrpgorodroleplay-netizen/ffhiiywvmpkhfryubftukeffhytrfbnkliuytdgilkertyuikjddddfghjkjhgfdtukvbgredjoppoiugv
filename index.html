@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CR Калькулятор</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        
+        body {
+            background-color: #0a0a0a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .calculator {
+            background-color: #111;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(255, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+        
+        .calculator-header {
+            background-color: #000;
+            padding: 15px 20px;
+            border-bottom: 2px solid #c00;
+        }
+        
+        .calculator-title {
+            color: #c00;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+        
+        .display-container {
+            padding: 20px;
+            background-color: #000;
+        }
+        
+        .display {
+            background-color: #111;
+            color: #fff;
+            font-size: 32px;
+            padding: 20px;
+            text-align: right;
+            border-radius: 5px;
+            border: 1px solid #333;
+            min-height: 90px;
+            word-wrap: break-word;
+            word-break: break-all;
+        }
+        
+        .previous-operation {
+            color: #888;
+            font-size: 18px;
+            min-height: 27px;
+        }
+        
+        .current-operation {
+            color: #fff;
+            font-size: 32px;
+        }
+        
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1px;
+            background-color: #333;
+            padding: 1px;
+        }
+        
+        .button {
+            background-color: #222;
+            border: none;
+            color: #fff;
+            font-size: 22px;
+            padding: 20px 0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+        
+        .button:hover {
+            background-color: #333;
+        }
+        
+        .button:active {
+            background-color: #444;
+            transform: scale(0.97);
+        }
+        
+        .operator {
+            background-color: #1a1a1a;
+            color: #c00;
+            font-weight: 600;
+        }
+        
+        .equals {
+            background-color: #c00;
+            color: #fff;
+            font-weight: 700;
+        }
+        
+        .equals:hover {
+            background-color: #d00;
+        }
+        
+        .clear, .delete {
+            background-color: #1a0000;
+            color: #f44;
+        }
+        
+        .span-two {
+            grid-column: span 2;
+        }
+        
+        .calculator-footer {
+            padding: 15px;
+            text-align: center;
+            color: #555;
+            font-size: 14px;
+            border-top: 1px solid #222;
+        }
+        
+        @media (max-width: 480px) {
+            .calculator {
+                max-width: 100%;
+            }
+            
+            .display {
+                font-size: 28px;
+                padding: 15px;
+            }
+            
+            .button {
+                padding: 18px 0;
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="calculator-header">
+            <h1 class="calculator-title">CR КАЛЬКУЛЯТОР</h1>
+        </div>
+        
+        <div class="display-container">
+            <div class="display">
+                <div class="previous-operation"></div>
+                <div class="current-operation">0</div>
+            </div>
+        </div>
+        
+        <div class="buttons">
+            <button class="button clear span-two" data-action="clear">ОЧИСТИТЬ</button>
+            <button class="button delete" data-action="delete">DEL</button>
+            <button class="button operator" data-operation="÷">÷</button>
+            
+            <button class="button" data-number="7">7</button>
+            <button class="button" data-number="8">8</button>
+            <button class="button" data-number="9">9</button>
+            <button class="button operator" data-operation="×">×</button>
+            
+            <button class="button" data-number="4">4</button>
+            <button class="button" data-number="5">5</button>
+            <button class="button" data-number="6">6</button>
+            <button class="button operator" data-operation="-">−</button>
+            
+            <button class="button" data-number="1">1</button>
+            <button class="button" data-number="2">2</button>
+            <button class="button" data-number="3">3</button>
+            <button class="button operator" data-operation="+">+</button>
+            
+            <button class="button" data-number="0">0</button>
+            <button class="button" data-number=".">.</button>
+            <button class="button equals" data-action="calculate">=</button>
+        </div>
+        
+        <div class="calculator-footer">
+            CR Calculator © 2023 | Все функции вычисления
+        </div>
+    </div>
+
+    <script>
+        class Calculator {
+            constructor(previousOperandElement, currentOperandElement) {
+                this.previousOperandElement = previousOperandElement;
+                this.currentOperandElement = currentOperandElement;
+                this.clear();
+            }
+            
+            clear() {
+                this.currentOperand = '0';
+                this.previousOperand = '';
+                this.operation = undefined;
+                this.isNewCalculation = true;
+            }
+            
+            delete() {
+                if (this.currentOperand === '0' || this.currentOperand.length === 1) {
+                    this.currentOperand = '0';
+                } else {
+                    this.currentOperand = this.currentOperand.slice(0, -1);
+                }
+            }
+            
+            appendNumber(number) {
+                if (this.isNewCalculation) {
+                    this.currentOperand = '';
+                    this.isNewCalculation = false;
+                }
+                
+                if (number === '.' && this.currentOperand.includes('.')) return;
+                
+                if (this.currentOperand === '0' && number !== '.') {
+                    this.currentOperand = number;
+                } else {
+                    this.currentOperand += number;
+                }
+            }
+            
+            chooseOperation(operation) {
+                if (this.currentOperand === '') return;
+                
+                if (this.previousOperand !== '') {
+                    this.calculate();
+                }
+                
+                // Преобразуем символы операций для JavaScript
+                let jsOperation;
+                switch(operation) {
+                    case '÷': jsOperation = '/'; break;
+                    case '×': jsOperation = '*'; break;
+                    case '−': jsOperation = '-'; break; // Исправление здесь
+                    case '+': jsOperation = '+'; break;
+                    default: jsOperation = operation;
+                }
+                
+                this.operation = jsOperation;
+                this.displayOperation = operation; // Сохраняем оригинальный символ для отображения
+                this.previousOperand = this.currentOperand;
+                this.currentOperand = '';
+            }
+            
+            calculate() {
+                let computation;
+                const prev = parseFloat(this.previousOperand);
+                const current = parseFloat(this.currentOperand);
+                
+                if (isNaN(prev) || isNaN(current)) return;
+                
+                switch (this.operation) {
+                    case '+':
+                        computation = prev + current;
+                        break;
+                    case '-':
+                        computation = prev - current;
+                        break;
+                    case '*':
+                        computation = prev * current;
+                        break;
+                    case '/':
+                        if (current === 0) {
+                            alert("Ошибка: Деление на ноль!");
+                            this.clear();
+                            return;
+                        }
+                        computation = prev / current;
+                        break;
+                    default:
+                        return;
+                }
+                
+                // Округляем результат, чтобы избежать ошибок с плавающей точкой
+                computation = Math.round(computation * 100000000) / 100000000;
+                
+                this.currentOperand = computation.toString();
+                this.operation = undefined;
+                this.displayOperation = undefined;
+                this.previousOperand = '';
+                this.isNewCalculation = true;
+            }
+            
+            getDisplayNumber(number) {
+                const stringNumber = number.toString();
+                const integerDigits = parseFloat(stringNumber.split('.')[0]);
+                const decimalDigits = stringNumber.split('.')[1];
+                
+                let integerDisplay;
+                
+                if (isNaN(integerDigits)) {
+                    integerDisplay = '';
+                } else {
+                    integerDisplay = integerDigits.toLocaleString('ru', {
+                        maximumFractionDigits: 0
+                    });
+                }
+                
+                if (decimalDigits != null) {
+                    return `${integerDisplay}.${decimalDigits}`;
+                } else {
+                    return integerDisplay;
+                }
+            }
+            
+            updateDisplay() {
+                this.currentOperandElement.innerText = 
+                    this.getDisplayNumber(this.currentOperand);
+                
+                if (this.displayOperation != null) {
+                    this.previousOperandElement.innerText = 
+                        `${this.getDisplayNumber(this.previousOperand)} ${this.displayOperation}`;
+                } else {
+                    this.previousOperandElement.innerText = '';
+                }
+            }
+        }
+        
+        // Получаем элементы DOM
+        const numberButtons = document.querySelectorAll('[data-number]');
+        const operationButtons = document.querySelectorAll('[data-operation]');
+        const equalsButton = document.querySelector('[data-action="calculate"]');
+        const deleteButton = document.querySelector('[data-action="delete"]');
+        const clearButton = document.querySelector('[data-action="clear"]');
+        const previousOperandElement = document.querySelector('.previous-operation');
+        const currentOperandElement = document.querySelector('.current-operation');
+        
+        // Создаем экземпляр калькулятора
+        const calculator = new Calculator(previousOperandElement, currentOperandElement);
+        
+        // Добавляем обработчики для кнопок с цифрами
+        numberButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                calculator.appendNumber(button.innerText);
+                calculator.updateDisplay();
+            });
+        });
+        
+        // Добавляем обработчики для кнопок операций
+        operationButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                calculator.chooseOperation(button.getAttribute('data-operation'));
+                calculator.updateDisplay();
+            });
+        });
+        
+        // Обработчик для кнопки равно
+        equalsButton.addEventListener('click', () => {
+            calculator.calculate();
+            calculator.updateDisplay();
+        });
+        
+        // Обработчик для кнопки очистки
+        clearButton.addEventListener('click', () => {
+            calculator.clear();
+            calculator.updateDisplay();
+        });
+        
+        // Обработчик для кнопки удаления
+        deleteButton.addEventListener('click', () => {
+            calculator.delete();
+            calculator.updateDisplay();
+        });
+        
+        // Обработчик для клавиатуры
+        document.addEventListener('keydown', (event) => {
+            let keyPressed = event.key;
+            
+            // Проверяем, является ли нажатая клавиша цифрой
+            if (!isNaN(keyPressed) || keyPressed === '.') {
+                calculator.appendNumber(keyPressed);
+                calculator.updateDisplay();
+            }
+            
+            // Проверяем, является ли нажатая клавиша операцией
+            if (keyPressed === '+' || keyPressed === '-' || keyPressed === '*') {
+                let operation;
+                switch(keyPressed) {
+                    case '+': operation = '+'; break;
+                    case '-': operation = '−'; break;
+                    case '*': operation = '×'; break;
+                }
+                calculator.chooseOperation(operation);
+                calculator.updateDisplay();
+            }
+            
+            // Проверяем, является ли нажатая клавиша делением
+            if (keyPressed === '/') {
+                event.preventDefault(); // Предотвращаем стандартное поведение
+                calculator.chooseOperation('÷');
+                calculator.updateDisplay();
+            }
+            
+            // Проверяем, является ли нажатая клавиша Enter или =
+            if (keyPressed === 'Enter' || keyPressed === '=') {
+                calculator.calculate();
+                calculator.updateDisplay();
+            }
+            
+            // Проверяем, является ли нажатая клавиша Backspace
+            if (keyPressed === 'Backspace') {
+                calculator.delete();
+                calculator.updateDisplay();
+            }
+            
+            // Проверяем, является ли нажатая клавиша Escape
+            if (keyPressed === 'Escape') {
+                calculator.clear();
+                calculator.updateDisplay();
+            }
+        });
+    </script>
+</body>
+</html>
